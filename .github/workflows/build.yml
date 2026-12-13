@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: justintime50/composite-actions/bootstrap-python@v1
         with:
-          python-version: '3.14'
+          python-version: '3.15'
       - run: just install build
       - run: tar -czvf muffinscript.tar.gz dist
       - name: Upload tar to release
