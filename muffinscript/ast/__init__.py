@@ -21,14 +21,14 @@ __all__ = [
     "ArithmeticNode",
     "AssignNode",
     "BaseNode",
-    # Standard Library
-    "CatNode",
-    "PrintNode",
-    "SleepNode",
     # Types
     "BoolNode",
+    # Standard Library
+    "CatNode",
     "FloatNode",
     "IntNode",
     "NullNode",
+    "PrintNode",
+    "SleepNode",
     "StringNode",
 ]

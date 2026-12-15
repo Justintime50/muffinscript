@@ -6,16 +6,14 @@ MUFFIN_DEBUG = os.getenv("MUFFIN_DEBUG")
 
 # Supported constants
 SUPPORTED_TYPES = str | int | float | bool | list | None
-SUPPORTED_STATEMENTS = set(
-    [
-        "cat",
-        "else",
-        "if",
-        "p",
-        "sleep",
-        "type",
-    ]
-)
+SUPPORTED_STATEMENTS = {
+    "cat",
+    "else",
+    "if",
+    "p",
+    "sleep",
+    "type",
+}
 SUPPORTED_OPERATORS = {
     "+": operator.add,
     "-": operator.sub,

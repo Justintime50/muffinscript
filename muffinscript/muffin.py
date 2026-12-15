@@ -34,7 +34,7 @@ def main():
         _run_code_block(code_content, variables)
     except MuffinScriptBaseError as error:
         if MUFFIN_DEBUG:
-            raise error
+            raise
         else:
             output_error(error)
 

@@ -14,11 +14,11 @@ urls = { Homepage = "http://github.com/justintime50/muffinscript" }
 scripts = { muffinscript = "muffinscript.muffin:main" }
 optional-dependencies = { dev = [
     "bandit == 1.9.*",
-    "mypy == 1.18.*",
+    "mypy == 2.4.*",
     "pyinstaller == 6.*",
-    "pytest == 8.*",
+    "pytest == 9.*",
     "pytest-cov == 7.*",
-    "ruff == 0.14.*",
+    "ruff == 0.17.*",
 ] }
 
 [tool.setuptools.dynamic]
