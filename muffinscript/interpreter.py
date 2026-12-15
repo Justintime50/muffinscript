@@ -52,13 +52,7 @@ def evaluate(node: Any, variables: dict[str, SUPPORTED_TYPES], line_number: int)
                 else:
                     raise MuffinScriptRuntimeError(UNDEFINED_VARIABLE, line_number)
         return node.value
-    elif isinstance(node, IntNode):
-        return node.value
-    elif isinstance(node, FloatNode):
-        return node.value
-    elif isinstance(node, BoolNode):
-        return node.value
-    elif isinstance(node, NullNode):
+    elif isinstance(node, (IntNode, FloatNode, BoolNode, NullNode)):
         return node.value
     elif isinstance(node, ListNode):
         return [evaluate(item, variables, line_number) for item in node.items]

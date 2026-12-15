@@ -29,7 +29,7 @@ def test_output_error(capfd):
     with pytest.raises(SystemExit) as error:
         output_error(test_message)
     assert error.value.code == 1
-    out, err = capfd.readouterr()
+    out, _err = capfd.readouterr()
     assert test_message in out
 
 
@@ -37,5 +37,5 @@ def test_output_repl_error(capfd):
     """Test that we print the error message."""
     test_message = "Mock error"
     output_repl_error(test_message)
-    out, err = capfd.readouterr()
+    out, _err = capfd.readouterr()
     assert test_message in out

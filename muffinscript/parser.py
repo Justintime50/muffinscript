@@ -165,7 +165,7 @@ def _parse_expression(tokens: list[Any], line_number: int) -> BaseNode:
     elif "type" in tokens:
         return _parse_type_check_tokens(tokens, line_number)
     # Arithmetic
-    elif len(tokens) == 3 and tokens[1] in SUPPORTED_OPERATORS.keys():
+    elif len(tokens) == 3 and tokens[1] in SUPPORTED_OPERATORS:
         # TODO: Support multiple arithmetic chaining
         return ArithmeticNode(
             operator=str(tokens[1]),
