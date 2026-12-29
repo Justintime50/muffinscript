@@ -121,10 +121,15 @@ def _run_code_block(code_lines, variables):
             evaluate(node, variables, line_number)
 
 
-if __name__ == "__main__":
+def cli():
+    """Dispatches to the REPL, the interpreter or the usage error based on the arguments."""
     if len(sys.argv) > 2:
         output_error("Usage: muffin filename.ms")
     elif len(sys.argv) == 1:
         repl()
     else:
         main()
+
+
+if __name__ == "__main__":
+    cli()
