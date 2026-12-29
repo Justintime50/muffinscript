@@ -18,9 +18,15 @@ from muffinscript.ast.base import (
     ForLoopNode,
     IfNode,
 )
-from muffinscript.ast.standard_lib import TypeCheckNode
+from muffinscript.ast.standard_lib import (
+    FloatCoerceNode,
+    IntCoerceNode,
+    StringCoerceNode,
+    TypeCheckNode,
+)
 from muffinscript.ast.types import ListNode
 from muffinscript.constants import (
+    INVALID_COERCION,
     PYTHON_TO_MUFFIN_TYPES,
     SUPPORTED_OPERATORS,
     SUPPORTED_TYPES,
@@ -61,6 +67,8 @@ def evaluate(node: Any, variables: dict[str, SUPPORTED_TYPES], line_number: int)
             iterable = variables[node.iterable]
         else:
             iterable = node.iterable
+        if isinstance(iterable, ListNode):
+            iterable = evaluate(iterable, variables, line_number)
         if not isinstance(iterable, list):
             raise MuffinScriptRuntimeError(UNSUPPORTED_STATEMENT, line_number)
         results = []
@@ -72,13 +80,39 @@ def evaluate(node: Any, variables: dict[str, SUPPORTED_TYPES], line_number: int)
     elif isinstance(node, ArithmeticNode):
         left = evaluate(node.left, variables, line_number)
         right = evaluate(node.right, variables, line_number)
-        return SUPPORTED_OPERATORS[node.operator](left, right)
+        try:
+            return SUPPORTED_OPERATORS[node.operator](left, right)
+        except (TypeError, ZeroDivisionError) as error:
+            raise MuffinScriptRuntimeError(str(error), line_number)
     elif isinstance(node, CatNode):
         return "".join([str(evaluate(arg, variables, line_number)) for arg in node.args])
     elif isinstance(node, SleepNode):
         time.sleep(evaluate(node.duration, variables, line_number))  # type: ignore
+    elif isinstance(node, StringCoerceNode):
+        return str(evaluate(node.value, variables, line_number))
+    elif isinstance(node, IntCoerceNode):
+        try:
+            return int(evaluate(node.value, variables, line_number))  # type: ignore
+        except (TypeError, ValueError):
+            raise MuffinScriptRuntimeError(INVALID_COERCION, line_number)
+    elif isinstance(node, FloatCoerceNode):
+        try:
+            return float(evaluate(node.value, variables, line_number))  # type: ignore
+        except (TypeError, ValueError):
+            raise MuffinScriptRuntimeError(INVALID_COERCION, line_number)
     elif isinstance(node, TypeCheckNode):
-        python_type = type(evaluate(node.value, variables, line_number))
+        if isinstance(node.value, BoolNode):
+            return "bool"
+        if isinstance(node.value, NullNode):
+            return "null"
+        value = evaluate(node.value, variables, line_number)
+        # Booleans and null are stored as the strings "true", "false" and "null"
+        if isinstance(node.value, str) and node.value in variables:
+            if value in ("true", "false"):
+                return "bool"
+            if value == "null":
+                return "null"
+        python_type = type(value)
         muffin_type = PYTHON_TO_MUFFIN_TYPES.get(python_type)
         if muffin_type is None:
             raise MuffinScriptBaseError()
@@ -86,7 +120,7 @@ def evaluate(node: Any, variables: dict[str, SUPPORTED_TYPES], line_number: int)
     elif isinstance(node, IfNode):
         condition = evaluate(node.condition, variables, line_number)
         results = []
-        if condition:
+        if condition and condition not in ("false", "null"):
             for statement in node.body:
                 results.append(evaluate(statement, variables, line_number))
         elif node.else_body:
@@ -96,10 +130,16 @@ def evaluate(node: Any, variables: dict[str, SUPPORTED_TYPES], line_number: int)
     elif node in variables:
         return variables[node]
     elif isinstance(node, str):
+        # String literals keep their quotes as raw tokens (eg: comparisons)
+        if len(node) >= 2 and node[0] == node[-1] and node[0] in ('"', "'"):
+            return node[1:-1]
         # If we got here, we have an undefined variable
         raise MuffinScriptRuntimeError(UNDEFINED_VARIABLE, line_number)
-    else:
-        # If we got here, it's a passthrough Python type and we move on
-        pass
+    elif node is True:
+        return "true"
+    elif node is False:
+        return "false"
+    elif node is None:
+        return "null"
 
     return node

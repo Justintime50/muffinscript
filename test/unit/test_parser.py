@@ -1,11 +1,16 @@
 import pytest
 
 from muffinscript.ast.standard_lib import PrintNode
-from muffinscript.ast.types import IntNode
+from muffinscript.ast.types import (
+    IntNode,
+    ListNode,
+    StringNode,
+)
 from muffinscript.errors import (
     MuffinScriptRuntimeError,
     MuffinScriptSyntaxError,
 )
+from muffinscript.interpreter import evaluate
 from muffinscript.parser import parse_tokens
 
 
@@ -153,23 +158,25 @@ def test_parse_variable_tokens():
     assert str(error.value) == "\033[31mSYNTAX ERROR\033[0m - Unsupported statement | line: 17"
 
     node = parse_tokens(["foo", "=", "str", "(", 2, ")"], 18)
-    assert node.expression.value == "2"
+    assert evaluate(node, {}, node.line_number) == "2"
     assert node.line_number == 18
 
     node = parse_tokens(["foo", "=", "int", "(", "2", ")"], 19)
-    assert node.expression.value == 2
+    assert evaluate(node, {}, node.line_number) == 2
     assert node.line_number == 19
 
+    node = parse_tokens(["foo", "=", "int", "(", "hello", ")"], 20)
     with pytest.raises(MuffinScriptRuntimeError) as error:
-        parse_tokens(["foo", "=", "int", "(", "hello", ")"], 20)
+        evaluate(node, {}, node.line_number)
     assert str(error.value) == "\033[31mRUNTIME ERROR\033[0m - Invalid coercion, could not convert to type | line: 20"
 
     node = parse_tokens(["foo", "=", "float", "(", 2, ")"], 21)
-    assert node.expression.value == 2.0
+    assert evaluate(node, {}, node.line_number) == 2.0
     assert node.line_number == 21
 
+    node = parse_tokens(["foo", "=", "float", "(", "hello", ")"], 22)
     with pytest.raises(MuffinScriptRuntimeError) as error:
-        parse_tokens(["foo", "=", "float", "(", "hello", ")"], 22)
+        evaluate(node, {}, node.line_number)
     assert str(error.value) == "\033[31mRUNTIME ERROR\033[0m - Invalid coercion, could not convert to type | line: 22"
 
     node = parse_tokens(["foo", "=", "type", "(", 2, ")"], 23)
@@ -236,6 +243,14 @@ def test_parse_for_loop_tokens():
         parse_tokens(["for", "(", "item", "myList", ")", "{", "p", "(", "item", ")", "}"], 2)  # no "in"
     assert str(error.value) == "\033[31mSYNTAX ERROR\033[0m - Unsupported statement | line: 2"
 
+    node = parse_tokens(["for", "(", "item", "in", "[", 1, 2, "]", ")", "{", "p", "(", "item", ")", "}"], 3)
+    assert isinstance(node.iterable, ListNode)
+    assert evaluate(node.iterable, {}, 3) == [1, 2]
+
+    with pytest.raises(MuffinScriptSyntaxError) as error:
+        parse_tokens(["for", "(", "item", "in", 1, 2, ")", "{", "p", "(", "item", ")", "}"], 4)
+    assert str(error.value) == "\033[31mSYNTAX ERROR\033[0m - Unsupported statement | line: 4"
+
 
 def test_parse_expressions():
     node = parse_tokens(["cat", "(", "hello", "world", ")"], 1)
@@ -244,20 +259,33 @@ def test_parse_expressions():
     assert node.line_number == 1
 
     node = parse_tokens(["str", "(", 2, ")"], 2)
-    assert node.value == "2"
+    assert evaluate(node, {}, node.line_number) == "2"
     assert node.line_number == 2
 
     node = parse_tokens(["int", "(", "2", ")"], 3)
-    assert node.value == 2
+    assert evaluate(node, {}, node.line_number) == 2
     assert node.line_number == 3
 
     node = parse_tokens(["float", "(", "2.5", ")"], 4)
-    assert node.value == 2.5
+    assert evaluate(node, {}, node.line_number) == 2.5
     assert node.line_number == 4
+
+    node = parse_tokens(["float", "(", '"2.5"', ")"], 5)
+    assert evaluate(node, {}, node.line_number) == 2.5
+
+    node = parse_tokens(["int", "(", 2.7, ")"], 6)
+    assert evaluate(node, {}, node.line_number) == 2
+
+    node = parse_tokens(["str", "(", False, ")"], 7)
+    assert evaluate(node, {}, node.line_number) == "false"
 
     node = parse_tokens(["type", "(", 2, ")"], 5)
     assert isinstance(node.value, IntNode)
     assert node.line_number == 5
+
+    node = parse_tokens(["type", "(", '"a"', ")"], 6)
+    assert isinstance(node.value, StringNode)
+    assert evaluate(node, {}, node.line_number) == "str"
 
     node = parse_tokens([2, "+", 2], 6)
     assert node.operator == "+"

@@ -34,8 +34,6 @@ class ArithmeticNode(BaseNode):
         self.operator = operator
         self.left = left
         self.right = right
-        self.left = left
-        self.right = right
 
 
 class IfNode(BaseNode):

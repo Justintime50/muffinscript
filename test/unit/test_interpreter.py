@@ -138,6 +138,10 @@ def test_evaluate_for_loop_node():
         evaluate(node, {"foo": "world"}, node.line_number)
     assert str(error.value) == "\033[31mRUNTIME ERROR\033[0m - Unsupported statement | line: 3"
 
+    node = ForLoopNode("item", ListNode([IntNode(1, 4), IntNode(2, 4)], 4), [PrintNode("item", 4)], 4)
+    evaluate(node, variables := {}, node.line_number)
+    assert variables["item"] == 2
+
 
 def test_evaluate_arithmetic_node():
     node = ArithmeticNode("+", 2, 3, 1)
@@ -184,6 +188,25 @@ def test_evaluate_arithmetic_node():
     expression = evaluate(node, {}, node.line_number)
     assert expression is True
 
+    node = ArithmeticNode("==", '"a"', '"a"', 4)
+    assert evaluate(node, {}, node.line_number) is True
+
+    node = ArithmeticNode("==", "a", None, 5)
+    assert evaluate(node, {"a": "null"}, node.line_number) is True
+
+    node = ArithmeticNode("==", "a", False, 6)
+    assert evaluate(node, {"a": "false"}, node.line_number) is True
+
+    node = ArithmeticNode("/", 1, 0, 7)
+    with pytest.raises(MuffinScriptRuntimeError) as error:
+        evaluate(node, {}, node.line_number)
+    assert str(error.value) == "\033[31mRUNTIME ERROR\033[0m - division by zero | line: 7"
+
+    node = ArithmeticNode("+", "a", 1, 8)
+    with pytest.raises(MuffinScriptRuntimeError) as error:
+        evaluate(node, {"a": "x"}, node.line_number)
+    assert "RUNTIME ERROR" in str(error.value)
+
 
 def test_evaluate_cat_node():
     node = CatNode([StringNode("hello ", 1), StringNode("foo", 1)], 1)
@@ -223,6 +246,12 @@ def test_evaluate_type_check_node():
     expression = evaluate(node, {}, node.line_number)
     assert expression == "list"
 
+    node = TypeCheckNode("f", 7)
+    assert evaluate(node, {"f": "false"}, node.line_number) == "bool"
+
+    node = TypeCheckNode("n", 8)
+    assert evaluate(node, {"n": "null"}, node.line_number) == "null"
+
 
 def test_evaluate_if_node():
     node = IfNode(ArithmeticNode("==", 2, 2, 1), [PrintNode(True, 1)], 1)
@@ -232,6 +261,16 @@ def test_evaluate_if_node():
     node = IfNode(ArithmeticNode("==", 2, 3, 1), [PrintNode(True, 1)], 1, [PrintNode(False, 1)])
     expression = evaluate(node, {}, node.line_number)
     assert expression[0].value is False
+
+    node = IfNode(BoolNode("false", 1), [PrintNode(True, 1)], 1, [PrintNode(False, 1)])
+    expression = evaluate(node, {}, node.line_number)
+    assert expression[0].value is False
+
+    node = IfNode(NullNode("null", 1), [PrintNode(True, 1)], 1)
+    assert evaluate(node, {}, node.line_number) == []
+
+    node = IfNode("f", [PrintNode(True, 1)], 1)
+    assert evaluate(node, {"f": "false"}, node.line_number) == []
 
 
 def test_evaluate_undefined_variable():

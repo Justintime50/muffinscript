@@ -42,7 +42,7 @@ def tokenize(
                 case '"' | "'":
                     start = i + 1
                     end = start
-                    while end < len(stripped_input) and (stripped_input[end] != '"' and stripped_input[end] != "'"):
+                    while end < len(stripped_input) and stripped_input[end] != char:
                         end += 1
                     if end >= len(stripped_input):
                         raise MuffinScriptSyntaxError(UNTERMINATED_STRINGS, line_number)

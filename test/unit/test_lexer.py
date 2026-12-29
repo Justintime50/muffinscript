@@ -45,6 +45,12 @@ def test_tokenizer_strings():
     tokens = tokenize('"hello world"', 1)
     assert tokens == ['"hello world"']
 
+    tokens = tokenize('"it\'s"', 2)
+    assert tokens == ['"it\'s"']
+
+    tokens = tokenize("'say \"hi\"'", 3)
+    assert tokens == ['"say "hi""']
+
     with pytest.raises(MuffinScriptSyntaxError) as error:
         tokenize('p("hello world)', 1)
     assert str(error.value) == "\033[31mSYNTAX ERROR\033[0m - Unterminated string | line: 1"

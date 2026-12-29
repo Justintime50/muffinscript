@@ -17,10 +17,14 @@ from muffinscript.ast.base import (
     ForLoopNode,
     IfNode,
 )
-from muffinscript.ast.standard_lib import TypeCheckNode
+from muffinscript.ast.standard_lib import (
+    FloatCoerceNode,
+    IntCoerceNode,
+    StringCoerceNode,
+    TypeCheckNode,
+)
 from muffinscript.ast.types import ListNode
 from muffinscript.constants import (
-    INVALID_COERCION,
     INVALID_FLOAT,
     RESERVED_KEYWORDS,
     SUPPORTED_OPERATORS,
@@ -30,7 +34,6 @@ from muffinscript.constants import (
     UNSUPPORTED_STATEMENT,
 )
 from muffinscript.errors import (
-    MuffinScriptRuntimeError,
     MuffinScriptSyntaxError,
 )
 
@@ -140,10 +143,15 @@ def _parse_for_loop_tokens(tokens: list[SUPPORTED_TYPES], line_number: int) -> B
     close_paren_idx = next((i for i, token in enumerate(tokens) if token == ")"), None)  # nosec
     if open_paren_idx is not None and close_paren_idx is not None and close_paren_idx > open_paren_idx:
         inner_tokens = tokens[open_paren_idx + 1 : close_paren_idx]
-        if len(inner_tokens) != 3 or inner_tokens[1] != "in":
+        if len(inner_tokens) < 3 or inner_tokens[1] != "in":
             raise MuffinScriptSyntaxError(UNSUPPORTED_STATEMENT, line_number)
         item_name = str(inner_tokens[0])
-        list_name = str(inner_tokens[2])
+        if len(inner_tokens) == 3:
+            list_name = str(inner_tokens[2])
+        elif inner_tokens[2] == "[" and inner_tokens[-1] == "]":
+            list_name = parse_tokens(inner_tokens[2:], line_number)
+        else:
+            raise MuffinScriptSyntaxError(UNSUPPORTED_STATEMENT, line_number)
     else:
         raise MuffinScriptSyntaxError(UNSUPPORTED_STATEMENT, line_number)
 
@@ -199,33 +207,30 @@ def _parse_expression(tokens: list[Any], line_number: int) -> BaseNode:
 
 def _parse_coercion_tokens(tokens: list[SUPPORTED_TYPES], line_number: int) -> BaseNode:
     """Token schema: ["str", "(", 2, ")"] or ["int", "(", "2", ")"] or ["float", "(", "2.5", ")"]"""
-    value: Any = None
     coercion: BaseNode
     if tokens[0] == "int":
         _validate_function_schema(tokens, line_number, "int", 4)
-        try:
-            value = int(tokens[2].replace('"', ""))  # type:ignore
-        except ValueError:
-            raise MuffinScriptRuntimeError(INVALID_COERCION, line_number)
-        coercion = IntNode(value, line_number)
+        coercion = IntCoerceNode(parse_tokens([tokens[2]], line_number), line_number)
     elif tokens[0] == "float":
         _validate_function_schema(tokens, line_number, "float", 4)
-        try:
-            value = float(tokens[2])  # type:ignore
-        except ValueError:
-            raise MuffinScriptRuntimeError(INVALID_COERCION, line_number)
-        coercion = FloatNode(value, line_number)
+        coercion = FloatCoerceNode(parse_tokens([tokens[2]], line_number), line_number)
     else:
         _validate_function_schema(tokens, line_number, "str", 4)
-        value = str(tokens[2])
-        coercion = StringNode(value, line_number)
+        coercion = StringCoerceNode(parse_tokens([tokens[2]], line_number), line_number)
     return coercion
 
 
 def _parse_type_check_tokens(tokens: list[SUPPORTED_TYPES], line_number: int) -> BaseNode:
     """Token schema: ["type", "(", "foo", ")"]"""
     _validate_function_schema(tokens, line_number, "type", 4)
-    if len(tokens) == 4 and isinstance(tokens[2], str):
+    if (
+        len(tokens) == 4
+        and isinstance(tokens[2], str)
+        and not tokens[2].startswith('"')
+        and not tokens[2].endswith('"')
+        and not tokens[2].startswith("'")
+        and not tokens[2].endswith("'")
+    ):
         # Using a variable
         expression: Any = tokens[2]
     else:
@@ -238,10 +243,10 @@ def _validate_function_schema(
     tokens: list[SUPPORTED_TYPES],
     line_number: int,
     function_name: str,
-    min_tokens_lenth: int = 4,
+    min_tokens_length: int = 4,
 ):
     """Validates the schema of a function call."""
-    if tokens[0] != function_name or len(tokens) < min_tokens_lenth or tokens[1] != "(" or tokens[-1] != ")":
+    if tokens[0] != function_name or len(tokens) < min_tokens_length or tokens[1] != "(" or tokens[-1] != ")":
         raise MuffinScriptSyntaxError(UNSUPPORTED_STATEMENT, line_number)
 
 
