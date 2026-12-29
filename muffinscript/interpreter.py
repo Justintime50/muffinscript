@@ -93,12 +93,12 @@ def evaluate(node: Any, variables: dict[str, SUPPORTED_TYPES], line_number: int)
     elif isinstance(node, IntCoerceNode):
         try:
             return int(evaluate(node.value, variables, line_number))  # type: ignore
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             raise MuffinScriptRuntimeError(INVALID_COERCION, line_number)
     elif isinstance(node, FloatCoerceNode):
         try:
             return float(evaluate(node.value, variables, line_number))  # type: ignore
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             raise MuffinScriptRuntimeError(INVALID_COERCION, line_number)
     elif isinstance(node, TypeCheckNode):
         if isinstance(node.value, BoolNode):

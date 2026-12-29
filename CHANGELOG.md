@@ -1,8 +1,7 @@
 # CHANGELOG
 
-## v0.3.0 (2026-12-28)
+## v0.2.1 (2026-12-28)
 
-- Supports Python 3.11 and newer instead of only Python 3.15
 - Fixes `if` running its body when the condition is `false` or `null`
 - Fixes `for` loops over list literals, as shown in the README
 - Fixes `float()` failing on quoted strings, and evaluates `str()`, `int()` and `float()` at runtime so they work on variables

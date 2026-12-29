@@ -15,13 +15,10 @@ jobs:
       - run: just install lint
   test:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        pythonversion: ['3.11', '3.12', '3.13', '3.14', '3.15']
     steps:
       - uses: justintime50/composite-actions/bootstrap-python@v1
         with:
-          python-version: ${{ matrix.pythonversion }}
+          python-version: '3.15'
       - run: just install coverage
   coverage:
     if: github.ref == 'refs/heads/main'

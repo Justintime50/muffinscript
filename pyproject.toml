@@ -7,7 +7,7 @@ name = "muffinscript"
 description = "Delectable little programming language."
 dynamic = ["version"]
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = "==3.15.*"
 license = "MIT"
 authors = [{ name = "justintime50" }]
 urls = { Homepage = "http://github.com/justintime50/muffinscript" }
@@ -32,7 +32,6 @@ exclude = ["examples", "test", "test.*"]
 
 [tool.ruff]
 line-length = 120
-target-version = "py311"
 
 [tool.ruff.lint]
 extend-select = ["I", "E501"]
