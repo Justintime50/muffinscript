@@ -31,7 +31,7 @@ It’s a proof of concept, a playground, and a learning tool. If you want to see
 - Type coercion: `str(2)`, `int("2")`, `float("2.5")`
 - If statements: `if (foo == bar) { ... }`
   - Else statements: `if (...) { ... } else { ... }`
-- Foor loops: `for (item in myList) { ... }`
+- For loops: `for (item in myList) { ... }`
   - Lists: `[1, 2, 3]`
 - Comments (inline and standalone): `// This is a comment`
 - Clear, colored error messages: `ERROR - Invalid expression | line: 3`
@@ -128,7 +128,7 @@ The parser is the chef who checks the recipe. It looks at the tokens and makes s
 
 ### Interpreter
 
-The interpreter is the baker. It reads the AST and actually runs your code by printing values, assigning variables, and more executing the code.
+The interpreter is the baker. It reads the AST and actually runs your code by printing values, assigning variables, and executing the code.
 
 ### TODO
 
